@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Product — AURA Wear</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<main class="wrap"><div class="crumbs" id="crumbs"></div><div class="pdp" id="pdp"></div>
+<div class="sec-head"><h2>You may also like</h2></div><div class="grid" id="more" style="margin-bottom:64px"></div></main>
+<script src="config.js"></script><script src="app.js"></script>
+<script>
+const p=byId(new URLSearchParams(location.search).get('id'));
+if(!p){location.replace('shop.html')}else{
+document.title=p.name+' — '+STORE.brand;
+$('#crumbs').innerHTML=`<a href="shop.html">Shop</a> / <a href="shop.html?cat=${p.cat}">${p.cat}</a> / ${p.name}`;
+let color=p.colors[0],size=null,qty=1;
+function draw(){
+ const off=p.mrp>p.price?`<s>${inr(p.mrp)}</s><em>${Math.round(100-p.price/p.mrp*100)}% off</em>`:'';
+ $('#pdp').innerHTML=`<div class="gallery">${media(p,color.hex)}</div><div>
+ <div class="meta">${p.cat}</div><h1>${p.name}</h1><div class="price">${inr(p.price)}${off}</div><p>${p.desc}</p>
+ <div class="label"><span>Colour: ${color.name}</span></div>
+ <div class="swatches">${p.colors.map(c=>`<button class="sw ${c===color?'on':''}" style="background:${c.hex}" data-c="${c.name}" aria-label="${c.name}"></button>`).join('')}</div>
+ <div class="label"><span>Size</span><a href="info.html#size" style="text-decoration:underline;font-weight:400">Size guide</a></div>
+ <div class="sizes">${p.sizes.map(s=>`<button class="sz ${s===size?'on':''}" data-s="${s}">${s}</button>`).join('')}</div>
+ <div class="buy"><div class="qty"><button data-q="-1" aria-label="Decrease">−</button><span>${qty}</span><button data-q="1" aria-label="Increase">+</button></div>
+ <button class="btn" id="add">Add to bag</button></div><div class="msg" id="msg"></div>
+ <details open><summary>Details</summary><ul>${p.details.map(d=>`<li>${d}</li>`).join('')}</ul></details>
+ <details><summary>Shipping</summary><p>Dispatched in 1–2 working days. Delivery in 3–7 days across India. Free above ${inr(STORE.freeShippingAbove)}, otherwise ${inr(STORE.shippingFee)}.</p></details>
+ <details><summary>Returns &amp; exchange</summary><p>Size or fit not right? Exchange or return within 7 days of delivery. Items must be unworn with tags.</p></details></div>`;
+}
+$('#pdp').addEventListener('click',e=>{const t=e.target;
+ if(t.dataset.c){color=p.colors.find(c=>c.name===t.dataset.c);draw()}
+ else if(t.dataset.s){size=t.dataset.s;draw()}
+ else if(t.dataset.q){qty=Math.max(1,Math.min(10,qty+ +t.dataset.q));draw()}
+ else if(t.id==='add'){if(!size){$('#msg').textContent='Please select a size.';return}
+  Cart.add({id:p.id,size,color:color.name,qty});}});
+draw();
+$('#more').innerHTML=PRODUCTS.filter(x=>x.id!==p.id&&x.cat===p.cat).concat(PRODUCTS.filter(x=>x.id!==p.id&&x.cat!==p.cat)).slice(0,4).map(card).join('');
+}
+</script></body></html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AURA Wear — Everyday clothing, cut to last</title>
+<meta name="description" content="Oversized tees, hoodies, shirts and cargos in premium cotton. Free shipping above ₹999, COD available, 7-day returns.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<main>
+<section class="hero"><div class="wrap">
+  <div><h1>Clothes that fit your day.</h1>
+  <p class="lead">Heavyweight tees, fleece hoodies, easy shirts and cargos. Honest fabrics, clean cuts, fair prices.</p>
+  <div class="cta-row"><a class="btn" href="shop.html">Shop all</a><a class="btn ghost" href="shop.html?cat=Hoodies">Shop hoodies</a></div>
+  <p class="perks-line">Free shipping above ₹999 · COD available · 7-day returns</p></div>
+  <div class="hero-grid" id="heroGrid"></div>
+</div></section>
+<section class="sec alt"><div class="wrap">
+  <div class="sec-head"><h2>Shop by category</h2></div><div class="cats" id="cats"></div></div></section>
+<section class="sec"><div class="wrap">
+  <div class="sec-head"><h2>Bestsellers &amp; new in</h2><a href="shop.html">View all</a></div><div class="grid" id="featured"></div></div></section>
+<section class="sec alt"><div class="wrap"><div class="perks">
+  <div class="perk"><b>Free shipping</b><span>On every order above ₹999, across India.</span></div>
+  <div class="perk"><b>Cash on delivery</b><span>Pay when your order reaches you.</span></div>
+  <div class="perk"><b>7-day returns</b><span>Wrong size? Exchange it, no questions.</span></div>
+  <div class="perk"><b>Secure payment</b><span>UPI, cards and netbanking.</span></div></div></div></section>
+</main>
+<script src="config.js"></script><script src="app.js"></script>
+<script>
+const tiles=[["hoodie","#2d3a73"],["tee","#e9e6dd"],["pants","#566045"],["shirt","#8d9a82"]];
+$('#heroGrid').innerHTML=tiles.map(([t,h],i)=>`<div class="t" style="background:${['#d9dde6','#e4e1d8','#dfe3da','#e3e6e2'][i]}">${garment(t,h)}</div>`).join('');
+const cats=[["T-Shirts","tee","#1b1c1f"],["Hoodies","hoodie","#9a9da3"],["Shirts","shirt","#a9c1dd"],["Bottoms","pants","#b3a07c"]];
+$('#cats').innerHTML=cats.map(([n,t,h])=>`<a class="cat" href="shop.html?cat=${n}">${garment(t,h)}<b>${n}</b></a>`).join('');
+$('#featured').innerHTML=PRODUCTS.filter(p=>p.tag).slice(0,4).map(card).join('');
+</script></body></html>

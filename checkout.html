@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Checkout — AURA Wear</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<main class="wrap" id="main"><div class="page-title"><h1>Checkout</h1></div>
+<form class="co" id="form" novalidate><div>
+ <div class="panel"><h2>Contact</h2><div class="err" id="err"></div>
+  <div class="f"><label for="name">Full name</label><input id="name" autocomplete="name" required></div>
+  <div class="two"><div class="f"><label for="phone">Mobile number</label><input id="phone" type="tel" maxlength="10" inputmode="numeric" autocomplete="tel" required></div>
+  <div class="f"><label for="email">Email</label><input id="email" type="email" autocomplete="email" required></div></div></div>
+ <div class="panel"><h2>Delivery address</h2>
+  <div class="f"><label for="pin">Pincode</label><input id="pin" maxlength="6" inputmode="numeric" autocomplete="postal-code" required></div><div class="hint" id="pinHint"></div>
+  <div class="two"><div class="f"><label for="city">City</label><input id="city" required></div><div class="f"><label for="state">State</label><input id="state" required></div></div>
+  <div class="f"><label for="addr">House no, street, landmark</label><textarea id="addr" rows="3" autocomplete="street-address" required></textarea></div></div>
+ <div class="panel"><h2>Payment</h2><div id="pays"></div></div></div>
+ <aside class="panel" style="position:sticky;top:90px"><h2>Order summary</h2><div id="sum"></div>
+  <div class="row"><span>Subtotal</span><span id="s1"></span></div><div class="row"><span>Shipping</span><span id="s2"></span></div>
+  <div class="row total"><span>Total</span><span id="s3"></span></div>
+  <button class="btn block" id="place" type="submit">Place order</button></aside></form></main>
+<script src="config.js"></script><script src="app.js"></script>
+<script>
+const form=$('#form'),err=$('#err');
+const pays=[{v:'cod',t:'Cash on delivery',s:'Pay in cash when the order arrives'}];
+if(STORE.razorpayKey)pays.unshift({v:'online',t:'UPI / Card / Netbanking',s:'Secure online payment via Razorpay'});
+$('#pays').innerHTML=pays.map((x,i)=>`<label class="pay"><input type="radio" name="pay" value="${x.v}" ${i?'':'checked'}><span><b>${x.t}</b><small>${x.s}</small></span></label>`).join('');
+function sum(){
+ const c=Cart.get();
+ if(!c.length){$('#main').innerHTML='<div class="done"><h1>Your bag is empty</h1><p>Add something you like first.</p><a class="btn" href="shop.html">Continue shopping</a></div>';return false}
+ $('#sum').innerHTML=c.map(i=>{const p=byId(i.id);return `<div class="row"><span>${p.name} <span class="meta">(${i.color}, ${i.size}) × ${i.qty}</span></span><span>${inr(p.price*i.qty)}</span></div>`}).join('');
+ $('#s1').textContent=inr(Cart.subtotal());$('#s2').textContent=Cart.shipping()?inr(Cart.shipping()):'Free';$('#s3').textContent=inr(Cart.subtotal()+Cart.shipping());return true;
+}
+sum();
+$('#pin').addEventListener('input',async e=>{
+ const v=e.target.value=e.target.value.replace(/\D/g,'');if(v.length!==6){$('#pinHint').textContent='';return}
+ $('#pinHint').textContent='Checking pincode…';
+ try{const r=await (await fetch('https://api.postalpincode.in/pincode/'+v)).json();
+  if(r[0].Status==='Success'){const o=r[0].PostOffice[0];$('#city').value=o.District;$('#state').value=o.State;$('#pinHint').textContent=`Delivering to ${o.District}, ${o.State}`}
+  else $('#pinHint').textContent='Pincode not found. Enter city and state manually.'}catch{$('#pinHint').textContent='Enter city and state manually.'}
+});
+async function save(o){
+ if(!STORE.supabaseUrl||!STORE.supabaseKey)return false;
+ const r=await fetch(STORE.supabaseUrl+'/rest/v1/store_orders',{method:'POST',headers:{apikey:STORE.supabaseKey,Authorization:'Bearer '+STORE.supabaseKey,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(o)});
+ return r.ok;
+}
+function done(o,saved){
+ const lines=o.items.map(i=>`• ${i.name} (${i.color}, ${i.size}) × ${i.qty}`).join('\n');
+ const msg=encodeURIComponent(`Hi, I placed order ${o.order_id}.\n${lines}\nTotal: ${inr(o.total)} (${o.payment_method.toUpperCase()})\n${o.name}, ${o.phone}`);
+ const wa=STORE.whatsapp?`<a class="btn ghost" href="https://wa.me/${STORE.whatsapp}?text=${msg}" target="_blank" rel="noopener">Confirm on WhatsApp</a>`:'';
+ $('#main').innerHTML=`<div class="done"><h1>Thank you, ${o.name.split(' ')[0]}.</h1><p>Your order is placed. We'll dispatch it in 1–2 working days.</p>
+ <div class="oid">${o.order_id}</div><p>${saved?'A confirmation will be sent to '+o.email+'.':'Please confirm your order on WhatsApp so we can ship it.'}</p>
+ <div class="cta-row" style="justify-content:center;margin-top:18px">${wa}<a class="btn" href="shop.html">Continue shopping</a></div></div>`;
+ Cart.clear();window.scrollTo(0,0);
+}
+form.addEventListener('submit',async e=>{
+ e.preventDefault();err.style.display='none';
+ const g=id=>$('#'+id).value.trim(),m=form.pay.value;
+ const bad=g('name').length<3?'Enter your full name.':!/^[6-9]\d{9}$/.test(g('phone'))?'Enter a valid 10-digit mobile number.':!/^\S+@\S+\.\S+$/.test(g('email'))?'Enter a valid email address.':g('pin').length!==6?'Enter a 6-digit pincode.':!g('city')||!g('state')?'Enter city and state.':g('addr').length<8?'Enter your full address.':'';
+ if(bad){err.textContent=bad;err.style.display='block';err.scrollIntoView({block:'center'});return}
+ const btn=$('#place');btn.disabled=true;btn.textContent='Placing order…';
+ const o={order_id:'AW-'+Date.now().toString(36).toUpperCase(),name:g('name'),phone:g('phone'),email:g('email'),address:g('addr'),city:g('city'),state:g('state'),pincode:g('pin'),
+  items:Cart.get().map(i=>({id:i.id,name:byId(i.id).name,color:i.color,size:i.size,qty:i.qty,price:byId(i.id).price})),
+  subtotal:Cart.subtotal(),shipping:Cart.shipping(),total:Cart.subtotal()+Cart.shipping(),payment_method:m,status:m==='cod'?'New':'Paid'};
+ const finish=async pid=>{if(pid)o.payment_id=pid;let ok=false;try{ok=await save(o)}catch{}done(o,ok)};
+ if(m==='cod')return finish();
+ await new Promise(r=>{const s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=r;document.head.appendChild(s)});
+ new Razorpay({key:STORE.razorpayKey,amount:o.total*100,currency:'INR',name:STORE.brand,description:'Order '+o.order_id,prefill:{name:o.name,email:o.email,contact:o.phone},theme:{color:'#24336b'},
+  handler:r=>finish(r.razorpay_payment_id),modal:{ondismiss:()=>{btn.disabled=false;btn.textContent='Place order'}}}).open();
+});
+</script></body></html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shop all — AURA Wear</title><meta name="description" content="Browse tees, hoodies, shirts and bottoms.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css"></head><body>
+<main class="wrap"><div class="page-title"><h1 id="title">Shop all</h1></div>
+<div class="filters"><div class="chips" id="chips"></div>
+<select id="sort" aria-label="Sort"><option value="">Featured</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option></select></div>
+<div class="grid" id="grid" style="margin-bottom:64px"></div></main>
+<script src="config.js"></script><script src="app.js"></script>
+<script>
+let cat=new URLSearchParams(location.search).get('cat')||'All';
+const cats=['All',...new Set(PRODUCTS.map(p=>p.cat))];
+function draw(){
+  $('#chips').innerHTML=cats.map(c=>`<button class="chip ${c===cat?'on':''}" data-c="${c}">${c}</button>`).join('');
+  $('#title').textContent=cat==='All'?'Shop all':cat;
+  let l=PRODUCTS.filter(p=>cat==='All'||p.cat===cat);const s=$('#sort').value;
+  if(s)l=[...l].sort((a,b)=>s==='lo'?a.price-b.price:b.price-a.price);
+  $('#grid').innerHTML=l.map(card).join('')||'<p class="meta">No products in this category yet.</p>';
+}
+$('#chips').onclick=e=>{if(e.target.dataset.c){cat=e.target.dataset.c;history.replaceState(null,'','shop.html'+(cat==='All'?'':'?cat='+encodeURIComponent(cat)));draw()}};
+$('#sort').onchange=draw;draw();
+</script></body></html>
